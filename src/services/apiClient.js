@@ -1,0 +1,20 @@
+import axios from "axios";
+
+const apiClient = axios.create({
+  baseURL: "http://localhost:5000/api", 
+  withCredentials: true, 
+});
+
+// Interceptor to attach token before every request
+apiClient.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem("token"); // Get token
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
+export default apiClient;
