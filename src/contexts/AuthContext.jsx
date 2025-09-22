@@ -1,17 +1,27 @@
 import { createContext, useState, useEffect } from "react";
-import { loginApi, signupApi, verifyOtpAPi } from "../services/authServices";
+import { loginApi, signupApi, verifyOtpAPi, getProfileApi } from "../services/authServices";
 
 export const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
 
-  // Load profile on mount
-  // useEffect(() => {
-  //   getProfileApi()
-  //     .then((profile) => setUser(profile))
-  //     .catch(() => setUser(null));
-  // }, []);
+  useEffect(() => {
+    const loadProfile = async () => {
+      const token = localStorage.getItem("token");
+      if (token) {
+        try {
+          const data = await getProfileApi();
+          setUser(data.user);
+        } catch (error) {
+          // Token might be invalid, so we clear it
+          localStorage.removeItem("token");
+          setUser(null);
+        }
+      }
+    };
+    loadProfile();
+  }, []);
 
   const login = async (credentials) => {
     try {
@@ -19,10 +29,11 @@ export const AuthProvider = ({ children }) => {
       setUser(data.user);
       return data;
     } catch (error) {
-      console.log();
-      
+      console.log(error);
+      throw error;
     }
   };
+
   const signup = async (credentials) => {
     const res = await signupApi(credentials);
     return res;
@@ -33,9 +44,14 @@ export const AuthProvider = ({ children }) => {
     return res;
   }
 
+  const logout = () => {
+    localStorage.removeItem("token");
+    setUser(null);
+  };
+
 
   return (
-    <AuthContext.Provider value={{ signup, login, user, verifyOtp }}>
+    <AuthContext.Provider value={{ signup, login, user, verifyOtp, logout }}>
       {children}
     </AuthContext.Provider>
   );

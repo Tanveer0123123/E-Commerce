@@ -1,101 +1,97 @@
-// import { createContext, useState } from 'react';
-
-// export const CartContext = createContext();
-
-// export const CartProvider =({children})=>{
-
-//   const [cart, setCart] = useState([]);
-
-//   const addToCart = (product)=>{
-    
-//     setCart((prevCart)=>{
-//       const exit = prevCart.find((item)=> item.id === product.id)
-//       if(exit){
-//           return prevCart.map((item) =>
-//           item.id === product.id ? { ...item, qty: item.qty + 1 } : item
-//         );
-//       }
-//        return [...prevCart, { ...product, qty: 1 }];
-//     });
-//   }
-
-//    const increaseQty = (id) => {
-//     setCart((prevCart) =>
-//       prevCart.map((item) =>
-//         item.id === id ? { ...item, qty: item.qty + 1 } : item
-//       )
-//     );
-//   };
-
-//   const decreaseQty = (id) => {
-//     setCart((prevCart) =>
-//       prevCart
-//         .map((item) =>
-//           item.id === id ? { ...item, qty: item.qty - 1 } : item
-//         )
-//         .filter((item) => item.qty > 0)
-//     );
-//   };
-
-//   const removeFromCart = (id) => {
-//     setCart((prev) => prev.filter((item) => item.id !== id));
-//   };
-
-//   return <CartContext.Provider value={{cart, addToCart, increaseQty, decreaseQty,removeFromCart}}>
-//     {children}
-//   </CartContext.Provider>
-// }
-
-
-
-import { createContext, useState, useEffect } from "react";
+import { createContext, useState, useContext, useEffect } from "react";
+import { AuthContext } from "./AuthContext";
+import {
+  addToCart as addToCartService,
+  getCart as getCartService,
+  removeFromCart as removeFromCartService,
+  updateCartQuantity as updateCartQuantityService,
+} from "../services/cartService";
 
 export const CartContext = createContext();
 
 export const CartProvider = ({ children }) => {
-  const [cart, setCart] = useState(() => {
-    const saved = localStorage.getItem("cart");
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [cart, setCart] = useState([]);
+  const { user } = useContext(AuthContext);
 
   useEffect(() => {
-    localStorage.setItem("cart", JSON.stringify(cart));
-  }, [cart]);
-
-  const addToCart = (product) => {
-    setCart((prev) => {
-      const existing = prev.find((item) => item._id === product._id);
-      if (existing) {
-        return prev.map((item) =>
-          item._id === product._id ? { ...item, qty: item.qty + 1 } : item
-        );
+    const fetchCart = async () => {
+      if (user) {
+        try {
+          const cartData = await getCartService(user.id);
+          setCart(cartData.cart);
+        } catch (error) {
+          console.error("Failed to fetch cart", error);
+        }
+      } else {
+        setCart([]);
       }
-      return [...prev, { ...product, qty: 1 }];
-    });
+    };
+    fetchCart();
+  }, [user]);
+
+  const addToCart = async (product) => {
+    console.log("addToCart called with product:", product);
+    console.log("Current user:", user);
+    if (!user) {
+      console.error("User not logged in");
+      return;
+    }
+    try {
+      console.log("Calling addToCartService with:", user.id, product._id);
+      const updatedCart = await addToCartService(user.id, product._id, 1);
+      console.log("Received updated cart:", updatedCart);
+      setCart(updatedCart.cart);
+    } catch (error) {
+      console.error("Failed to add to cart", error);
+    }
   };
 
-  const increaseQty = (id) => {
-    setCart((prev) =>
-      prev.map((item) =>
-        item._id === id ? { ...item, qty: item.qty + 1 } : item
-      )
-    );
+  const removeFromCart = async (productId) => {
+    if (!user) {
+      console.error("User not logged in");
+      return;
+    }
+    try {
+      const updatedCart = await removeFromCartService(user.id, productId);
+      setCart(updatedCart.cart);
+    } catch (error) {
+      console.error("Failed to remove from cart", error);
+    }
   };
 
-  const decreaseQty = (id) => {
-    setCart((prev) =>
-      prev.map((item) =>
-        item._id === id && item.qty > 1 ? { ...item, qty: item.qty - 1 } : item
-      )
-    );
+  const updateQuantity = async (productId, quantity) => {
+    if (!user) {
+      console.error("User not logged in");
+      return;
+    }
+    if (quantity < 1) {
+        removeFromCart(productId);
+        return;
+    }
+    try {
+      const updatedCart = await updateCartQuantityService(user.id, productId, quantity);
+      setCart(updatedCart.cart);
+    } catch (error) {
+      console.error("Failed to update cart quantity", error);
+    }
   };
 
-  const removeFromCart = (id) => {
-    setCart((prev) => prev.filter((item) => item._id !== id));
+  const increaseQty = (productId) => {
+    const item = cart.find(item => item.product._id === productId);
+    if (item) {
+        updateQuantity(productId, item.quantity + 1);
+    }
+  };
+
+  const decreaseQty = (productId) => {
+    const item = cart.find(item => item.product._id === productId);
+    if (item) {
+        updateQuantity(productId, item.quantity - 1);
+    }
   };
 
   return (
-    <CartContext.Provider value={{ cart, addToCart, increaseQty, decreaseQty, removeFromCart }}>
+    <CartContext.Provider value={{ cart, addToCart, removeFromCart, increaseQty, decreaseQty }}>
       {children}
     </CartContext.Provider>
   );

@@ -1,7 +1,15 @@
 import apiClient from "./apiClient";
 
 export const loginApi = async (credentials) => {
-  const data  = await apiClient.post("/auth/login", credentials);
+  const { data } = await apiClient.post("/auth/login", credentials);
+  if (data.token) {
+    localStorage.setItem("token", data.token);
+  }
+  return data;
+};
+
+export const getProfileApi = async () => {
+  const { data } = await apiClient.get("/auth/profile");
   return data;
 };
 
