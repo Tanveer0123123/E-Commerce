@@ -1,10 +1,13 @@
 
-import React from "react";
+import React, { useContext } from "react";
 import { ShoppingCart, Heart, Search, Bell } from "lucide-react";
 import { Link } from "react-router-dom";
 import profile from "../../assets/profile.png";
+import { CartContext } from "../../contexts/CartContext";
+import CartPage from "./CartPage";
 
 export default function Navbar() {
+  const { cart } = useContext(CartContext);
   return (
     <nav className="flex justify-between items-center px-20  py-4 shadow bg-white border-b border-gray-300">
       <ul className="hidden  md:flex gap-10 font-medium items-center justify-center ">
@@ -51,11 +54,23 @@ export default function Navbar() {
         </li>
       </ul>
 
-      <div className="flex gap-8 items-center">
+      <div className="flex gap-8 items-center  cursor-pointer">
         <Search />
         <Bell />
         <Heart />
-        <ShoppingCart />
+
+        <Link
+        onClick={<CartPage/>}
+          to="/cart"
+          className="relative">
+          <ShoppingCart className="w-6 h-6 text-gray-700" />
+          {cart.length > 0 && (
+            <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+              {cart.length}
+            </span>
+          )}
+        </Link>
+
         <img className="w-10 rounded-full" src={profile} alt="profile" />
       </div>
     </nav>

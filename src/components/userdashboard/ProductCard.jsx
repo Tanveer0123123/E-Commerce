@@ -1,10 +1,13 @@
 // src/components/ProductCard.jsx
-import React from "react";
+import React, { useContext } from "react";
 import { Heart } from "lucide-react";
+import { CartContext } from "../../contexts/CartContext";
 
 export default function ProductCard({ product }) {
+
+  const {addToCart} = useContext(CartContext);
   return (
-    <div className="relative group border border-gray-200 rounded-xl bg-white overflow-hidden shadow-sm hover:shadow-lg hover:border-green-500 transition p-4">
+    <div className="relative  group border border-gray-200 rounded-xl bg-white overflow-hidden shadow-sm hover:shadow-lg hover:border-green-500 transition p-4">
       <button
         className="absolute top-3 right-3 bg-white p-2 rounded-full shadow hover:bg-pink-100 transition"
         aria-label="wishlist"
@@ -17,7 +20,7 @@ export default function ProductCard({ product }) {
         src={product.image}
         alt={product.name}
         loading="lazy"
-        className="w-full h-52 object-cover rounded-lg mb-4"
+        className=" object-fill w-full h-65  rounded-lg mb-4"
       />
 
       {/* Name */}
@@ -44,7 +47,8 @@ export default function ProductCard({ product }) {
 
       {/* Add to cart (hover) */}
       <button
-        className="hidden group-hover:flex items-center justify-center gap-2 w-full mt-3 py-2 rounded-lg bg-green-600 text-white text-sm font-medium transition"
+        onClick={()=> addToCart(product)}
+        className="hidden cursor-pointer group-hover:flex items-center justify-center gap-2 w-full mt-3 py-2 rounded-lg bg-green-600 text-white text-sm font-medium transition"
       >
         🛒 Add to Cart
       </button>

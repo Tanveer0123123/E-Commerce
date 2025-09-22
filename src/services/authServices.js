@@ -2,7 +2,7 @@ import apiClient from "./apiClient";
 
 export const loginApi = async (credentials) => {
   const data  = await apiClient.post("/auth/login", credentials);
-  data;
+  return data;
 };
 
 // export const logoutApi = async () => {
