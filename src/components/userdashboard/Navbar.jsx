@@ -6,22 +6,36 @@ import { CartContext } from "../../contexts/CartContext";
 import { AuthContext } from "../../contexts/AuthContext";
 import CartPage from "./CartPage";
 import ProfilePopup from "./ProfilePopup";
+import SearchPopup from "./SearchPopup"; // Import SearchPopup
 
 export default function Navbar() {
   const { cart } = useContext(CartContext);
   const { user, logout } = useContext(AuthContext);
-  const [isPopupOpen, setIsPopupOpen] = useState(false);
+  const [isProfilePopupOpen, setIsProfilePopupOpen] = useState(false);
+  const [isSearchPopupOpen, setIsSearchPopupOpen] = useState(false);
 
-  const popupRef = useRef(null);
+  const profilePopupRef = useRef(null);
+  const searchIconRef = useRef(null); 
+  const searchPopupRef = useRef(null); 
 
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (popupRef.current && !popupRef.current.contains(event.target)) {
-        // A bit of a trick: check if the click was on the profile image itself
-        // The profile image does not have a ref, so we check its class
-        if (!event.target.classList.contains('profile-img')) {
-          setIsPopupOpen(false);
-        }
+      
+      if (
+        profilePopupRef.current &&
+        !profilePopupRef.current.contains(event.target) &&
+        !event.target.classList.contains('profile-img')
+      ) {
+        setIsProfilePopupOpen(false);
+      }
+
+      if (
+        searchPopupRef.current &&
+        !searchPopupRef.current.contains(event.target) &&
+        searchIconRef.current && 
+        !searchIconRef.current.contains(event.target)
+      ) {
+        setIsSearchPopupOpen(false);
       }
     };
 
@@ -79,7 +93,18 @@ export default function Navbar() {
         </ul>
 
         <div className="flex gap-8 items-center  cursor-pointer">
-          <Search />
+          <div className="relative"> {/* Wrapper for search icon and popup */}
+            <Search
+              ref={searchIconRef} // Attach ref to the search icon
+              className="search-icon" // Added class for click outside detection
+              onClick={() => setIsSearchPopupOpen(!isSearchPopupOpen)}
+            />
+            {isSearchPopupOpen && ( // Conditionally render SearchPopup
+              <div ref={searchPopupRef}> {/* Ref for search popup */}
+                <SearchPopup onClose={() => setIsSearchPopupOpen(false)} />
+              </div>
+            )}
+          </div>
           <Bell />
           <Heart />
 
@@ -96,15 +121,15 @@ export default function Navbar() {
           </Link>
 
           <img
-            className="w-10 rounded-full cursor-pointer profile-img" // Added a class to identify the image
+            className="w-10 rounded-full cursor-pointer profile-img"
             src={profile}
             alt="profile"
-            onClick={() => setIsPopupOpen(!isPopupOpen)}
+            onClick={() => setIsProfilePopupOpen(!isProfilePopupOpen)}
           />
         </div>
       </nav>
-      <div ref={popupRef}>
-        {isPopupOpen && user && <ProfilePopup user={user} logout={logout} />}
+      <div ref={profilePopupRef}> 
+        {isProfilePopupOpen && user && <ProfilePopup user={user} logout={logout} />} 
       </div>
     </>
   );
